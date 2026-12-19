@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14183A">
+<meta name="description" content="Free CGPA calculator and target planner for Nigerian university students. Works on 5.0 and 4.0 scales.">
+<title>FirstClass: CGPA Calculator and Target Planner</title>
+<style>
+:root{
+  --ink:#14183A; --ink-2:#4A5078; --paper:#EDF0F7; --card:#FFFFFF; --line:#D5DAEA;
+  --indigo:#3B3FD8; --indigo-d:#2A2DA8; --good:#12805C; --bad:#C23A2B; --warn:#B26A00;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.5;padding:16px 14px 48px}
+.wrap{max-width:640px;margin:0 auto;display:grid;gap:14px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--indigo);outline-offset:2px;border-radius:6px}
+
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px}
+h1{font-family:var(--serif);font-size:1.5rem;letter-spacing:-.01em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;font-weight:600;font-size:.85rem;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+
+/* Summary */
+.summary{background:var(--ink);color:#fff;border:0;padding:20px 18px 18px}
+.summary .lbl{font-size:.85rem;color:#B9BEE6}
+.big{font-family:var(--serif);font-size:4.2rem;line-height:1;margin:4px 0 2px;letter-spacing:-.03em}
+.cls{font-weight:600;font-size:1.05rem}
+.meta{color:#B9BEE6;font-size:.85rem;margin-top:2px}
+.ruler{margin-top:22px}
+.bar{position:relative;display:flex;height:10px;border-radius:6px;overflow:visible}
+.bar i{display:block;height:100%}
+.bar i:first-child{border-radius:6px 0 0 6px}.bar i:last-child{border-radius:0 6px 6px 0}
+.marker{position:absolute;top:-9px;width:0;height:0;transform:translateX(-50%);border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #fff;transition:left .35s ease}
+.ticks{display:flex;font-size:.68rem;color:#B9BEE6;margin-top:6px}
+.ticks span{text-align:center;overflow:hidden;white-space:nowrap}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:600;font-size:.9rem;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.summary .btn{background:transparent;border-color:#454B86;color:#fff}
+.summary .btn.pri{background:#fff;color:var(--ink);border-color:#fff}
+.btn.danger{color:var(--bad)}
+.btn.ghost{border-style:dashed;width:100%;color:var(--indigo-d)}
+
+/* Semesters */
+.sem-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sem-name{flex:1;min-width:0;border:0;border-bottom:1px dashed var(--line);background:none;font-weight:700;font-size:1rem;padding:4px 0}
+.sem-gpa{font-family:var(--serif);font-size:1.25rem;font-weight:700;white-space:nowrap}
+.sem-gpa small{font-family:var(--sans);font-weight:500;font-size:.72rem;color:var(--ink-2);margin-right:4px}
+.cols,.row{display:grid;grid-template-columns:1fr 58px 70px 34px;gap:6px;align-items:center}
+.cols{font-size:.72rem;color:var(--ink-2);margin-bottom:4px;padding:0 2px}
+.row{margin-bottom:6px}
+.row input,.row select,.field input{width:100%;border:1px solid var(--line);background:#F8F9FD;border-radius:9px;padding:9px 8px;min-width:0}
+.row input:focus,.row select:focus,.field input:focus{background:#fff;border-color:var(--indigo)}
+.x{border:0;background:none;color:var(--ink-2);font-size:1.3rem;line-height:1;cursor:pointer;height:36px;border-radius:8px}
+.x:hover{color:var(--bad)}
+.sem-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.link{border:0;background:none;font-weight:600;font-size:.88rem;cursor:pointer;padding:6px 2px;color:var(--indigo-d)}
+.link.d{color:var(--bad)}
+
+/* Target */
+h2{font-family:var(--serif);font-size:1.2rem;margin-bottom:4px}
+.hint{color:var(--ink-2);font-size:.88rem;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field label{display:block;font-size:.8rem;font-weight:600;margin-bottom:4px}
+.result{margin-top:14px;padding:12px 14px;border-radius:12px;background:#F1F3FB;font-size:.95rem}
+.result b{font-family:var(--serif);font-size:1.5rem}
+.result.ok{background:#E4F4EE}.result.no{background:#FBE9E6}.result.hard{background:#FFF1DB}
+.note{font-size:.78rem;color:var(--ink-2);text-align:center;padding:4px 10px}
+
+/* Scan modal */
+.ov{position:fixed;inset:0;background:rgba(20,24,58,.6);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:0}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 22px}
+.sheet h2{margin-bottom:2px}
+.prog{height:8px;background:#E3E6F3;border-radius:6px;overflow:hidden;margin:12px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--indigo);transition:width .2s}
+.stat{font-size:.88rem;color:var(--ink-2)}
+.warn{background:#FFF1DB;border-radius:10px;padding:10px 12px;font-size:.85rem;margin:10px 0}
+.row.r5{grid-template-columns:1fr 58px 70px 34px}
+.row.bad input,.row.bad select{border-color:var(--warn);background:#FFF8EA}
+details{margin-top:12px;font-size:.82rem;color:var(--ink-2)}
+details pre{white-space:pre-wrap;background:#F1F3FB;border-radius:8px;padding:8px;margin-top:6px;max-height:160px;overflow:auto}
+.sheet .field{margin:10px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FirstClass</h1>
+    <div class="seg" role="group" aria-label="Grading scale">
+      <button type="button" data-scale="5" aria-pressed="true">5.0</button>
+      <button type="button" data-scale="4" aria-pressed="false">4.0</button>
+    </div>
+  </header>
+
+  <section class="card summary" aria-live="polite">
+    <div class="lbl">Your CGPA</div>
+    <div class="big" id="cgpa">–</div>
+    <div class="cls" id="cls">Add your grades to start</div>
+    <div class="meta" id="meta"></div>
+    <div class="ruler">
+      <div class="bar" id="bar"><span class="marker" id="marker" style="left:0%"></span></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="actions">
+      <button class="btn pri" type="button" id="share">Save result card</button>
+      <button class="btn" type="button" id="scanBtn">Scan result slip</button>
+      <button class="btn" type="button" id="reset">Clear all</button>
+    </div>
+  </section>
+
+  <div id="sems" class="wrap" style="gap:14px"></div>
+  <button class="btn ghost" type="button" id="addSem">+ Add semester</button>
+
+  <section class="card">
+    <h2>Target planner</h2>
+    <p class="hint">Find the GPA you need in your remaining units to reach your target CGPA.</p>
+    <div class="fields">
+      <div class="field"><label for="tgt">Target CGPA</label><input id="tgt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 4.50"></div>
+      <div class="field"><label for="rem">Units still to take</label><input id="rem" type="number" inputmode="numeric" min="1" placeholder="e.g. 60"></div>
+    </div>
+    <div class="result" id="tres">Enter a target and your remaining units.</div>
+  </section>
+
+  <p class="note">Grade points follow the common Nigerian scale (A=5, B=4, C=3, D=2, E=1, F=0 on 5.0). Confirm your department's scale and class limits with your faculty. Your data stays on this device.</p>
+</div>
+
+<input type="file" id="file" accept="image/*" hidden>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt">
+  <div class="sheet">
+    <h2 id="ovt">Scan result slip</h2>
+    <div id="stepPick">
+      <p class="hint">Upload a clear, straight photo or screenshot of your result. It is read on your device and never uploaded. The first scan downloads the reader (a few MB), so you need internet.</p>
+      <div class="actions"><button class="btn pri" type="button" id="pick">Choose image</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </div>
+    <div id="stepRun" hidden>
+      <div class="prog"><i id="pbar"></i></div>
+      <div class="stat" id="pstat">Starting...</div>
+    </div>
+    <div id="stepRev" hidden>
+      <div class="warn" id="rwarn"></div>
+      <div class="cols" style="grid-template-columns:1fr 58px 70px 34px"><span>Course</span><span>Units</span><span>Grade</span><span></span></div>
+      <div id="rrows"></div>
+      <button class="link" type="button" id="raddRow">+ Add missing course</button>
+      <div class="field"><label for="rsem">Add as semester</label><input id="rsem" value="Scanned result"></div>
+      <div class="actions"><button class="btn pri" type="button" id="radd">Add to FirstClass</button><button class="btn" type="button" data-close>Cancel</button></div>
+      <details><summary>Show text the reader found</summary><pre id="raw"></pre></details>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var GP = {5:{A:5,B:4,C:3,D:2,E:1,F:0}, 4:{A:4,B:3,C:2,D:1,F:0}};
+  var KEY = 'cgpa-planner-v1';
+  // bands on a 5.0-equivalent basis: [from, to, label, short, colour]
+  var BANDS = [
+    [0,1,'Below pass','','#6B2E3F'],
+    [1,1.5,'Pass','Pass','#5A4FA3'],
+    [1.5,2.4,'Third Class','3rd','#4B52C4'],
+    [2.4,3.5,'Second Class Lower','2:2','#3B63E0'],
+    [3.5,4.5,'Second Class Upper','2:1','#2E86E8'],
+    [4.5,5,'First Class','1st','#34B3D6']
+  ];
+  var state = load() || fresh();
+  var root = document.getElementById('sems');
+
+  function uid(){return Math.random().toString(36).slice(2,9);}
+  function emptyCourse(){return {id:uid(),name:'',units:'',grade:''};}
+  function newSem(n){return {id:uid(),name:'Semester '+n,courses:[emptyCourse(),emptyCourse(),emptyCourse()]};}
+  function fresh(){return {scale:5,tgt:'',rem:'',semesters:[newSem(1)]};}
+  function load(){try{var s=JSON.parse(localStorage.getItem(KEY));return s&&s.semesters?s:null;}catch(e){return null;}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function max(){return state.scale;}
+
+  function stats(){
+    var pts=0,u=0,table=GP[state.scale];
+    var sems=state.semesters.map(function(s){
+      var sp=0,su=0;
+      s.courses.forEach(function(c){
+        var un=parseFloat(c.units),p=table[c.grade];
+        if(un>0&&p!==undefined){sp+=un*p;su+=un;}
+      });
+      pts+=sp;u+=su;
+      return {id:s.id,name:s.name,gpa:su?sp/su:null,units:su};
+    });
+    return {pts:pts,u:u,cgpa:u?pts/u:null,sems:sems};
+  }
+  function bandOf(cgpa){
+    var n=cgpa/max()*5;
+    for(var i=BANDS.length-1;i>=0;i--){if(n>=BANDS[i][0])return BANDS[i];}
+    return BANDS[0];
+  }
+  function f2(n){return n===null?'–':n.toFixed(2);}
+
+  function render(){
+    var table=GP[state.scale],grades=Object.keys(table);
+    document.querySelectorAll('[data-scale]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.scale===state.scale));});
+    root.innerHTML=state.semesters.map(function(s){
+      var rows=s.courses.map(function(c){
+        var opts='<option value="">–</option>'+grades.map(function(g){return '<option value="'+g+'"'+(c.grade===g?' selected':'')+'>'+g+'</option>';}).join('');
+        return '<div class="row">'+
+          '<input data-s="'+s.id+'" data-c="'+c.id+'" data-f="name" value="'+esc(c.name)+'" placeholder="Course code" aria-label="Course code" autocapitalize="characters">'+
+          '<input data-s="'+s.id+'" data-c="'+c.id+'" data-f="units" value="'+esc(c.units)+'" type="number" inputmode="numeric" min="1" max="12" placeholder="0" aria-label="Units">'+
+          '<select data-s="'+s.id+'" data-c="'+c.id+'" data-f="grade" aria-label="Grade">'+opts+'</select>'+
+          '<button class="x" type="button" data-act="delc" data-s="'+s.id+'" data-c="'+c.id+'" aria-label="Remove course">&times;</button></div>';
+      }).join('');
+      return '<section class="card" data-sec="'+s.id+'">'+
+        '<div class="sem-head"><input class="sem-name" data-s="'+s.id+'" data-f="sname" value="'+esc(s.name)+'" aria-label="Semester name">'+
+        '<div class="sem-gpa"><small>GPA</small><span id="g-'+s.id+'">–</span></div></div>'+
+        '<div class="cols"><span>Course</span><span>Units</span><span>Grade</span><span></span></div>'+rows+
+        '<div class="sem-foot"><button class="link" type="button" data-act="addc" data-s="'+s.id+'">+ Add course</button>'+
+        (state.semesters.length>1?'<button class="link d" type="button" data-act="dels" data-s="'+s.id+'">Remove semester</button>':'')+'</div></section>';
+    }).join('');
+    document.getElementById('tgt').value=state.tgt;
+    document.getElementById('rem').value=state.rem;
+    buildRuler();
+    update();
+  }
+
+  function buildRuler(){
+    var bar=document.getElementById('bar'),ticks=document.getElementById('ticks');
+    var segs=BANDS.map(function(b){return '<i style="width:'+((b[1]-b[0])/5*100)+'%;background:'+b[4]+'"></i>';}).join('');
+    bar.innerHTML=segs+'<span class="marker" id="marker" style="left:0%"></span>';
+    ticks.innerHTML=BANDS.map(function(b){return '<span style="width:'+((b[1]-b[0])/5*100)+'%">'+b[3]+'</span>';}).join('');
+  }
+
+  function update(){
+    var st=stats();
+    state.semesters.forEach(function(s,i){var el=document.getElementById('g-'+s.id);if(el)el.textContent=f2(st.sems[i].gpa);});
+    var c=document.getElementById('cgpa'),cl=document.getElementById('cls'),m=document.getElementById('meta'),mk=document.getElementById('marker');
+    if(st.cgpa===null){
+      c.textContent='–';cl.textContent='Add your grades to start';m.textContent='';mk.style.left='0%';
+    }else{
+      c.textContent=st.cgpa.toFixed(2);
+      cl.textContent=bandOf(st.cgpa)[2];
+      m.textContent=st.u+' units counted on a '+state.scale.toFixed(1)+' scale'+(state.scale===4?' (class shown as 5.0 equivalent)':'');
+      mk.style.left=Math.min(st.cgpa/max(),1)*100+'%';
+    }
+    target(st);
+    save();
+  }
+
+  function target(st){
+    var t=parseFloat(state.tgt),r=parseFloat(state.rem),el=document.getElementById('tres');
+    el.className='result';
+    if(!(t>0)||!(r>0)){el.textContent='Enter a target and your remaining units.';return;}
+    if(t>max()){el.className='result no';el.textContent='Your target is above the maximum of '+max().toFixed(1)+'.';return;}
+    var need=(t*(st.u+r)-st.pts)/r;
+    var best=(st.pts+r*max())/(st.u+r);
+    if(need>max()){
+      el.className='result no';
+      el.innerHTML='Not reachable. With straight A\'s in all '+r+' units your CGPA tops out at <b>'+best.toFixed(2)+'</b>.';
+    }else if(need<=0){
+      el.className='result ok';
+      el.textContent='Already secured. Your target holds even if you score F in all remaining units.';
+    }else{
+      el.className='result '+(need/max()>0.9?'hard':'ok');
+      el.innerHTML='You need a GPA of <b>'+need.toFixed(2)+'</b> across your remaining '+r+' units.'+(need/max()>0.9?' That is very demanding.':'');
+    }
+  }
+
+  // events
+  document.addEventListener('click',function(e){
+    var sb=e.target.closest('[data-scale]');
+    if(sb){state.scale=+sb.dataset.scale;render();return;}
+    var b=e.target.closest('[data-act]');if(!b)return;
+    var s=state.semesters.filter(function(x){return x.id===b.dataset.s;})[0];
+    var a=b.dataset.act;
+    if(a==='addc'){s.courses.push(emptyCourse());render();}
+    else if(a==='delc'){s.courses=s.courses.filter(function(c){return c.id!==b.dataset.c;});if(!s.courses.length)s.courses.push(emptyCourse());render();}
+    else if(a==='dels'){if(confirm('Remove "'+s.name+'" and its courses?')){state.semesters=state.semesters.filter(function(x){return x.id!==s.id;});render();}}
+  });
+  root.addEventListener('input',function(e){
+    var t=e.target,d=t.dataset,s=state.semesters.filter(function(x){return x.id===d.s;})[0];
+    if(!s)return;
+    if(d.f==='sname'){s.name=t.value;save();return;}
+    var c=s.courses.filter(function(x){return x.id===d.c;})[0];
+    if(c){c[d.f]=t.value;update();}
+  });
+  document.getElementById('tgt').addEventListener('input',function(e){state.tgt=e.target.value;update();});
+  document.getElementById('rem').addEventListener('input',function(e){state.rem=e.target.value;update();});
+  document.getElementById('addSem').addEventListener('click',function(){state.semesters.push(newSem(state.semesters.length+1));render();});
+  document.getElementById('reset').addEventListener('click',function(){
+    if(confirm('Clear all semesters and start over?')){var sc=state.scale;state=fresh();state.scale=sc;render();}
+  });
+
+  // result card (PNG)
+  document.getElementById('share').addEventListener('click',function(){
+    var st=stats();
+    if(st.cgpa===null){alert('Add at least one course with units and a grade first.');return;}
+    var W=1080,rows=st.sems.filter(function(s){return s.gpa!==null;}).slice(0,8);
+    var H=640+rows.length*70+80;
+    var cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    var x=cv.getContext('2d');
+    x.fillStyle='#14183A';x.fillRect(0,0,W,H);
+    x.fillStyle='#B9BEE6';x.font='34px system-ui,sans-serif';x.fillText('My CGPA',80,130);
+    x.fillStyle='#fff';x.font='bold 240px Georgia,serif';x.fillText(st.cgpa.toFixed(2),70,360);
+    x.font='bold 54px system-ui,sans-serif';x.fillText(bandOf(st.cgpa)[2],80,450);
+    x.fillStyle='#B9BEE6';x.font='32px system-ui,sans-serif';
+    x.fillText(st.u+' units  |  '+state.scale.toFixed(1)+' scale',80,510);
+    // ruler
+    var bx=80,bw=W-160,by=570,cx=bx;
+    BANDS.forEach(function(b){var w=(b[1]-b[0])/5*bw;x.fillStyle=b[4];x.fillRect(cx,by,w,18);cx+=w;});
+    var mx=bx+Math.min(st.cgpa/max(),1)*bw;
+    x.fillStyle='#fff';x.beginPath();x.moveTo(mx,by-4);x.lineTo(mx-14,by-26);x.lineTo(mx+14,by-26);x.closePath();x.fill();
+    x.fillStyle='#B9BEE6';x.font='30px system-ui,sans-serif';
+    rows.forEach(function(s,i){
+      var y=700+i*70;
+      x.fillStyle='#B9BEE6';x.fillText(s.name.slice(0,28),80,y);
+      x.fillStyle='#fff';x.textAlign='right';x.fillText(s.gpa.toFixed(2),W-80,y);x.textAlign='left';
+    });
+    x.fillStyle='#6E74A8';x.font='26px system-ui,sans-serif';x.fillText('Made with FirstClass',80,H-40);
+    cv.toBlob(function(blob){
+      var file=new File([blob],'my-cgpa.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:'My CGPA'}).catch(function(){});
+      }else{
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-cgpa.png';
+        document.body.appendChild(a);a.click();a.remove();
+      }
+    });
+  });
+
+  // ---- Scan result slip (OCR) ----
+  var ov=document.getElementById('ov'),fileIn=document.getElementById('file');
+  var scanned=[];
+  function show(step){['stepPick','stepRun','stepRev'].forEach(function(id){document.getElementById(id).hidden=(id!==step);});}
+  function openScan(){show('stepPick');ov.classList.add('on');}
+  function closeScan(){ov.classList.remove('on');}
+  document.getElementById('scanBtn').addEventListener('click',openScan);
+  ov.addEventListener('click',function(e){if(e.target===ov||e.target.closest('[data-close]'))closeScan();});
+  document.getElementById('pick').addEventListener('click',function(){fileIn.value='';fileIn.click();});
+  fileIn.addEventListener('change',function(){if(fileIn.files[0])runScan(fileIn.files[0]);});
+
+  function loadOCR(){
+    return new Promise(function(res,rej){
+      if(window.Tesseract)return res();
+      var sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      sc.onload=res;sc.onerror=function(){rej(new Error('load'));};
+      document.head.appendChild(sc);
+    });
+  }
+  function prep(file){
+    return new Promise(function(res,rej){
+      var img=new Image(),url=URL.createObjectURL(file);
+      img.onload=function(){
+        var k=Math.min(3000/img.width,Math.max(1,2000/img.width));
+        var cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+        var x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.35)';x.drawImage(img,0,0,cv.width,cv.height);
+        URL.revokeObjectURL(url);res(cv);
+      };
+      img.onerror=function(){rej(new Error('img'));};
+      img.src=url;
+    });
+  }
+  function setProg(p,t){document.getElementById('pbar').style.width=Math.round(p*100)+'%';document.getElementById('pstat').textContent=t;}
+
+  function runScan(file){
+    show('stepRun');setProg(0.02,'Loading reader...');
+    loadOCR().then(function(){return prep(file);}).then(function(cv){
+      return Tesseract.recognize(cv,'eng',{logger:function(m){
+        if(m.status==='recognizing text')setProg(0.1+m.progress*0.9,'Reading your result... '+Math.round(m.progress*100)+'%');
+        else setProg(0.05,'Preparing reader...');
+      }});
+    }).then(function(r){
+      document.getElementById('raw').textContent=r.data.text;
+      scanned=parseText(r.data.text);
+      showReview();
+    }).catch(function(){
+      show('stepPick');
+      alert('Could not scan. Check your internet connection and try a clearer image.');
+    });
+  }
+
+  function parseText(text){
+    var out=[];
+    text.split(/\n/).forEach(function(line){
+      var l=line.replace(/[|_\[\]{}]/g,' ').trim();
+      var m=l.match(/\b([A-Za-z]{2,4})\s?-?\s?([0-9OoIl]{3})\b/);
+      if(!m||!/\d/.test(m[2]))return;
+      var digits=m[2].replace(/[Oo]/g,'0').replace(/[Il]/g,'1');
+      var code=(m[1]+' '+digits).toUpperCase();
+      var rest=l.slice(m.index+m[0].length).split(/\s+/).filter(Boolean),units='',grade='',i;
+      for(i=rest.length-1;i>=0;i--){if(/^[A-Fa-f]$/.test(rest[i])){grade=rest[i].toUpperCase();break;}}
+      for(i=0;i<rest.length;i++){if(/^[1-9]$/.test(rest[i])){units=rest[i];break;}}
+      out.push({id:uid(),name:code,units:units,grade:grade});
+    });
+    return out;
+  }
+
+  function reviewRows(){
+    var grades=Object.keys(GP[state.scale]);
+    document.getElementById('rrows').innerHTML=scanned.map(function(c){
+      var bad=!(parseFloat(c.units)>0)||GP[state.scale][c.grade]===undefined;
+      var opts='<option value="">-</option>'+grades.map(function(g){return '<option'+(c.grade===g?' selected':'')+'>'+g+'</option>';}).join('');
+      return '<div class="row r5'+(bad?' bad':'')+'">'+
+        '<input data-r="'+c.id+'" data-f="name" value="'+esc(c.name)+'" aria-label="Course code">'+
+        '<input data-r="'+c.id+'" data-f="units" value="'+esc(c.units)+'" type="number" inputmode="numeric" min="1" max="12" aria-label="Units">'+
+        '<select data-r="'+c.id+'" data-f="grade" aria-label="Grade">'+opts+'</select>'+
+        '<button class="x" type="button" data-rdel="'+c.id+'" aria-label="Remove">&times;</button></div>';
+    }).join('');
+    var n=scanned.length,badN=document.querySelectorAll('#rrows .bad').length;
+    var w=document.getElementById('rwarn');
+    w.textContent=n?(badN?badN+' of '+n+' rows need a fix (highlighted). Check every row against your result before adding.':'Found '+n+' courses. Check every row against your result before adding.'):'No courses found. Try a clearer, straighter image, or add courses by hand below.';
+  }
+  function showReview(){show('stepRev');reviewRows();}
+  document.getElementById('rrows').addEventListener('input',function(e){
+    var t=e.target,c=scanned.filter(function(x){return x.id===t.dataset.r;})[0];
+    if(c){c[t.dataset.f]=t.value;t.closest('.row').classList.toggle('bad',!(parseFloat(c.units)>0)||GP[state.scale][c.grade]===undefined);}
+  });
+  document.getElementById('rrows').addEventListener('click',function(e){
+    var b=e.target.closest('[data-rdel]');if(!b)return;
+    scanned=scanned.filter(function(x){return x.id!==b.dataset.rdel;});reviewRows();
+  });
+  document.getElementById('raddRow').addEventListener('click',function(){scanned.push(emptyCourse());reviewRows();});
+  document.getElementById('radd').addEventListener('click',function(){
+    var ok=scanned.filter(function(c){return c.name.trim()||parseFloat(c.units)>0||c.grade;});
+    if(!ok.length){alert('Nothing to add yet.');return;}
+    var sem={id:uid(),name:document.getElementById('rsem').value||'Scanned result',courses:ok};
+    var only=state.semesters.length===1&&state.semesters[0].courses.every(function(c){return !c.name&&!c.units&&!c.grade;});
+    if(only)state.semesters=[sem];else state.semesters.push(sem);
+    closeScan();render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
